@@ -1,0 +1,1324 @@
+
+<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=0.8">
+		<title>ផែនការប្រតិបត្តិ</title>
+		<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@300;400;600;700&display=swap');
+  :root {
+    --blue:#1565C0; --blue-dark:#0D47A1; --blue-light:#E3F2FD;
+    --green:#2E7D32; --orange:#E65100; --purple:#6A1B9A;
+    --red:#C62828; --gray:#455A64; --border:#B0BEC5;
+    --shadow:0 2px 8px rgba(0,0,0,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Noto Sans Khmer',sans-serif;background:#F0F4F8;color:#263238;font-size:13px;}
+
+  /* ── TOP BAR ── */
+  .topbar{
+    background:linear-gradient(135deg,#0D47A1 0%,#1565C0 100%);
+    color:white;padding:10px 16px;
+    display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:200;box-shadow:var(--shadow);gap:8px;flex-wrap:wrap;
+  }
+  .topbar h1{font-size:14px;font-weight:700;flex:1;}
+  .firebase-status{font-size:11px;display:flex;align-items:center;gap:6px;white-space:nowrap;}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:#a0aec0;display:inline-block;}
+  .status-dot.online{background:#68d391;}
+  .status-dot.offline{background:#fc8181;}
+  .status-dot.syncing{background:#FFA726;animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  /* ── TABS ── */
+  .tabs{
+    background:white;border-bottom:2px solid #e2e8f0;
+    display:flex;gap:0;padding:0 16px;position:sticky;top:48px;z-index:190;
+    box-shadow:0 1px 4px rgba(0,0,0,.06);
+  }
+  .tab{
+    padding:10px 20px;cursor:pointer;font-size:13px;font-weight:600;
+    color:#718096;border-bottom:3px solid transparent;margin-bottom:-2px;
+    transition:all .2s;display:flex;align-items:center;gap:6px;
+  }
+  .tab:hover{color:var(--blue);}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue);}
+
+  /* ── TOOLBAR ── */
+  .toolbar{
+    background:white;padding:8px 16px;display:flex;gap:6px;flex-wrap:wrap;
+    border-bottom:1px solid #e2e8f0;
+  }
+  .btn{
+    padding:6px 12px;border:none;border-radius:5px;cursor:pointer;
+    font-family:'Noto Sans Khmer',sans-serif;font-size:11px;font-weight:600;
+    display:flex;align-items:center;gap:4px;transition:all .2s;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 2px 6px rgba(0,0,0,.15);}
+  .btn-save{background:#2E7D32;color:white;}
+  .btn-load{background:var(--blue);color:white;}
+  .btn-export{background:#E65100;color:white;}
+  .btn-import{background:#5D4037;color:white;}
+  .btn-reset{background:var(--red);color:white;}
+  .btn-print{background:#37474F;color:white;}
+  .btn-calc{background:#553c9a;color:white;}
+  .search-box{
+    padding:6px 10px;border:1.5px solid #cbd5e0;border-radius:5px;
+    font-family:'Noto Sans Khmer',sans-serif;font-size:12px;outline:none;width:180px;
+  }
+  .search-box:focus{border-color:var(--blue);}
+
+  /* ── SUMMARY CARDS ── */
+  .summary-bar{display:flex;gap:8px;padding:10px 16px;flex-wrap:wrap;background:white;border-bottom:1px solid #e2e8f0;}
+  .stat-card{background:#F5F7FA;border-radius:8px;padding:7px 12px;flex:1;min-width:100px;border:1px solid #E0E4E8;}
+  .stat-card .label{font-size:10px;color:var(--gray);letter-spacing:.3px;}
+  .stat-card .value{font-size:14px;font-weight:700;color:#263238;margin-top:2px;}
+  .stat-card .sub{font-size:9px;color:#a0aec0;margin-top:1px;}
+  .stat-card.blue{background:#E3F2FD;border-color:#90CAF9;}
+  .stat-card.blue .value{color:#0D47A1;}
+  .stat-card.blue .label{color:#1565C0;}
+  .stat-card.green{background:#E8F5E9;border-color:#A5D6A7;}
+  .stat-card.green .value{color:var(--green);}
+  .stat-card.green .label{color:#2E7D32;}
+  .stat-card.orange{background:#FFF3E0;border-color:#FFCC80;}
+  .stat-card.orange .value{color:var(--orange);}
+  .stat-card.orange .label{color:#E65100;}
+  .stat-card.red{background:#FFEBEE;border-color:#EF9A9A;}
+  .stat-card.red .value{color:var(--red);}
+  .stat-card.red .label{color:#C62828;}
+  .stat-card.purple{background:#EDE7F6;border-color:#CE93D8;}
+  .stat-card.purple .value{color:var(--purple);}
+  .stat-card.purple .label{color:#6A1B9A;}
+
+  /* ── LOADING ── */
+  .loading-bar{height:3px;background:#e2e8f0;overflow:hidden;display:none;}
+  .loading-bar.active{display:block;}
+  .loading-bar::after{
+    content:'';position:absolute;left:-40%;width:40%;height:100%;
+    background:linear-gradient(90deg,transparent,var(--blue),transparent);
+    animation:loading 1.2s infinite;
+  }
+  @keyframes loading{to{left:140%;}}
+  .loading-bar{position:relative;}
+
+  /* ── TOAST ── */
+  .toast{
+    position:fixed;bottom:20px;right:20px;z-index:500;
+    background:#1a202c;color:white;padding:10px 16px;
+    border-radius:8px;font-size:12px;max-width:280px;
+    transform:translateY(100px);opacity:0;transition:all .3s;
+    pointer-events:none;border-left:4px solid #68d391;
+  }
+  .toast.success{border-color:#68d391;}
+  .toast.error{border-color:#fc8181;}
+  .toast.info{border-color:#63b3ed;}
+  .toast.show{transform:translateY(0);opacity:1;}
+
+  /* ── MAIN ── */
+  .main{padding:0;overflow-x:auto;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* ══════════════════════════════════════════════
+     PANEL 1 — 3-YEAR PLAN TABLE
+  ══════════════════════════════════════════════ */
+  .table-wrap{overflow-x:auto;margin:12px 16px;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.1);}
+  #mainTable{border-collapse:collapse;width:100%;min-width:1000px;background:white;}
+  #mainTable thead th{
+    background:linear-gradient(180deg,#1a365d 0%,#2a4a7f 100%);
+    color:white;padding:9px 8px;text-align:center;
+    border:1px solid #1e3a6e;font-size:12px;font-weight:600;line-height:1.4;
+  }
+  #mainTable tbody tr:hover td{background:#ebf8ff !important;}
+  #mainTable tbody tr.section-header td{background:#1a365d;color:#fff;font-weight:700;font-size:12px;padding:8px 10px;}
+  #mainTable tbody tr.section-header:hover td{background:#2a4a7f !important;}
+  #mainTable tbody tr.sub-header td{background:#dbeafe;color:#1e3a8a;font-weight:700;}
+  #mainTable tbody tr.indicator-row td{background:#f8fafc;}
+  #mainTable tbody td{padding:6px 8px;border:1px solid #e2e8f0;vertical-align:middle;line-height:1.2;}
+  td.label-main{font-weight:700;padding:8px 10px;border-left:4px solid var(--blue);background:inherit;}
+  td.label-indicator{padding:7px 10px 7px 16px;border-left:3px solid #90cdf4;font-weight:600;}
+  td.label-gender{padding:5px 10px 5px 16px;color:#718096;font-size:12px;background:#f8fafc;}
+  .editable-cell{min-width:55px;cursor:pointer;border-radius:3px;transition:background .15s;}
+  .editable-cell:hover{background:#fff3bf !important;}
+  .editable-cell.editing{padding:0 !important;}
+  .cell-input{
+    width:100%;border:2px solid var(--blue);border-radius:3px;
+    padding:4px 6px;font-family:'Noto Sans Khmer',sans-serif;
+    font-size:12px;background:#fffde7;outline:none;resize:vertical;min-height:30px;
+  }
+  .budget-cell{color:var(--green);font-weight:700;}
+  .changed-cell{background:#fefcbf !important;}
+
+  /* ══════════════════════════════════════════════
+     PANEL 2 — OPERATIONAL PLAN TABLE
+  ══════════════════════════════════════════════ */
+  .plan-wrap{overflow-x:auto;padding:12px 16px 20px;}
+  #planTable{border-collapse:collapse;width:100%;min-width:1200px;background:white;box-shadow:var(--shadow);border-radius:6px;overflow:hidden;}
+  #planTable th,#planTable td{border:1px solid var(--border);padding:6px 8px;vertical-align:middle;line-height:1.2;}
+  #planTable thead th{background:var(--blue);color:white;text-align:left;font-weight:700;font-size:12px;}
+  #planTable thead tr:nth-child(2) th{background:#1976D2;}
+  #planTable tr.total-row td{background:#FFF9C4;font-weight:700;font-size:13px;}
+  #planTable tr.standard-row td{background:#BBDEFB;font-weight:700;color:#0D47A1;font-size:13px;}
+  #planTable tr.indicator-row td{background:#EDE7F6;font-weight:600;color:#4527A0;}
+  #planTable tr.data-row:nth-child(even) td:not([contenteditable]){background:#F5F5F5;}
+  #planTable tr.data-row:hover td{background:#E1F5FE !important;}
+  #planTable td[contenteditable="true"]{background:#FAFFF5 !important;cursor:text;outline:none;min-width:55px;}
+  #planTable td[contenteditable="true"]:focus{background:#FFF9C4 !important;box-shadow:inset 0 0 0 2px var(--blue);}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;min-width:70px;}
+  td.num-readonly{background:#ECEFF1 !important;text-align:right;color:var(--blue);font-weight:700;min-width:70px;}
+══════════════════════════════════════════════
+     PANEL 3 — REPORT PLAN TABLE
+  ══════════════════════════════════════════════ */
+  .report-wrap{overflow-x:auto;padding:12px 16px 20px;}
+  #reportTable{border-collapse:collapse;width:100%;min-width:1200px;background:white;box-shadow:var(--shadow);border-radius:6px;overflow:hidden;}
+  #reportTable th,#reportTable td{border:1px solid var(--border);padding:6px 8px;vertical-align:left;line-height:1.1;font-size:12px;}
+  #reportTable thead th{background:#1a365d;color:white;text-align:left;font-weight:700;font-size:12px;}
+  #reportTable tbody tr:hover td{background:#ebf8ff !important;}
+  #reportTable tr.r3-section td{background:#1a365d;color:#fff;font-weight:700;font-size:12px;padding:8px 10px;}
+  #reportTable tr.r3-group td{background:#dbeafe;color:#1e3a8a;font-weight:700;}
+  #reportTable tr.r3-summary td{background:#FFF9C4;font-weight:700;}
+  .r3-edit{cursor:text;}
+  .r3-edit:focus{background:#fffde7 !important;box-shadow:inset 0 0 0 2px #1565C0;outline:none;}
+  .r3-bud{background:#EDE7F6 !important;}
+  .r3-data td{padding:5px 7px;border:1px solid #e2e8f0;vertical-align:left;font-size:12px;line-height:1.1;}
+  .logic-cell{cursor:pointer;text-align:left;font-weight:700;text-align:left;font-weight:700;font-size:12px;background:#f8fafc;}
+  .logic-cell:hover{background:#fff3bf !important;}
+  @media print{.topbar,.tabs,.toolbar,.summary-bar,.loading-bar,.toast,.modal-overlay{display:none !important;}.main{padding:0;}table{font-size:12px;}.table-wrap,.plan-wrap,.report-wrap{margin:0;padding:0;overflow:visible;}}
+</style>
+		<div class="topbar">
+			<h1>📚 ផែនការសាលារៀន</h1>
+			<div class="firebase-status">
+				<span class="status-dot" id="statusDot"></span>
+				<span id="statusText">កំពុងភ្ជាប់...</span>
+				<span style="opacity:.6;font-size:10px" id="lastSaved"></span>
+			</div>
+		</div>
+		<div class="loading-bar" id="loadingBar"></div>
+		<div class="tabs">
+			<div class="tab active" id="tab1" onclick="switchTab(1)">📊 ផែនការ ៣ ឆ្នាំ</div>
+			<div class="tab" id="tab2" onclick="switchTab(2)">📋 ផែនការប្រតិបត្តិ</div>
+			<div class="tab" id="tab3" onclick="switchTab(3)">📈 របាយការណ៍សមិទ្ធិកម្ម</div>
+		</div>
+		<div class="toolbar" id="toolbar">
+			<button class="btn btn-save" onclick="currentSave()">💾 រក្សាទុក</button>
+			<button class="btn btn-load" onclick="currentLoad()">🔄 ផ្ទុក</button>
+			<button class="btn btn-export" onclick="currentExport()">⬇️ Export JSON</button>
+			<button class="btn btn-export" onclick="currentExportCSV()" style="background:#388E3C">⬇️ Export CSV</button>
+			<button class="btn btn-import" onclick="currentImport()">⬆️ Import JSON</button>
+			<button class="btn btn-print" onclick="window.print()">🖨️ Print</button>
+			<button class="btn btn-reset" onclick="currentReset()">🗑️ លុប</button>
+			<input type="file" id="importFile" accept=".json" style="display:none" onchange="handleImportFile(event)">
+				<input class="search-box" id="searchBox" type="text" placeholder="🔍 ស្វែងរក..." oninput="filterTable(this.value)">
+				</div>
+				<div class="main">
+					<div class="panel active" id="panel1">
+						<div class="summary-bar">
+							<div class="stat-card">
+								<div class="label">💰 សរុបថវិការួម</div>
+								<div class="value" id="stat-grand1">—</div>
+								<div class="sub">រៀល</div>
+							</div>
+							<div class="stat-card blue">
+								<div class="label">ស្តង់ដាទី១</div>
+								<div class="value" id="stat-std1">—</div>
+								<div class="sub">លទ្ធផលសិក្សា</div>
+							</div>
+							<div class="stat-card green">
+								<div class="label">ស្តង់ដាទី២</div>
+								<div class="value" id="stat-std2">—</div>
+								<div class="sub">ការបង្រៀន-រៀន</div>
+							</div>
+							<div class="stat-card orange">
+								<div class="label">ស្តង់ដាទី៣</div>
+								<div class="value" id="stat-std3">—</div>
+								<div class="sub">សហគមន៍</div>
+							</div>
+							<div class="stat-card red">
+								<div class="label">ស្តង់ដាទី៤</div>
+								<div class="value" id="stat-std4">—</div>
+								<div class="sub">ដំណើរការ</div>
+							</div>
+							<div class="stat-card purple">
+								<div class="label">ស្តង់ដាទី៥</div>
+								<div class="value" id="stat-std5">—</div>
+								<div class="sub">គណនេយ្យភាព</div>
+							</div>
+						</div>
+						<div class="table-wrap">
+							<div class="title" style="text-align: center; font-size: 20px;">ផែនការយុទ្ធសាស្ត្រថវិកា ឆ្នាំ២០២៥-២០២៨
+        </div>
+							<table id="mainTable">
+								<thead>
+									<tr>
+										<th rowspan="3" style="width:28px"></th>
+										<th rowspan="3" style="min-width:150px">ស្តង់ដា និងសូចនាករ</th>
+										<th rowspan="3" style="width:20px">ស្រី/ប្រុស</th>
+										<th rowspan="3" style="width:80px">ថវិកាឆ្នាំ
+											<br>(N+1)២០២៥(រៀល)
+											</th>
+											<th colspan="6">គោលដៅសូចនាករសមិទ្ធកម្ម</th>
+										</tr>
+										<tr>
+											<th rowspan="2" style="width:90px">ឆ្នាំN-1
+												<br>២០២៤
+												</th>
+												<th rowspan="2" style="width:90px">ឆ្នាំN
+													<br>២០២៥
+													</th>
+													<th colspan="2">ថវិកាគ្រងឆ្នាំN+1 ២០២៦</th>
+													<th rowspan="2" style="width:55px">N+2
+														<br>២០២៧
+														</th>
+														<th rowspan="2" style="width:55px">N+3
+															<br>២០២៨
+															</th>
+														</tr>
+														<tr>
+															<th style="width:55px">គោលដៅ
+																<br>
+																	<span style="font-size:9px;font-weight:400;color:#cfe2ff;">(ឯកតារៀល)</span>
+																</th>
+																<th style="min-width:180px">មូលហេតុ</th>
+															</tr>
+														</thead>
+														<tbody id="tableBody"></tbody>
+													</table>
+												</div>
+											</div>
+											<div class="panel" id="panel2">
+												<div class="summary-bar">
+													<div class="stat-card">
+														<div class="label">💰 សរុបថវិការួម</div>
+														<div class="value" id="card-grand-total">0</div>
+														<div class="sub">រៀល</div>
+													</div>
+													<div class="stat-card blue">
+														<div class="label">ស្តង់ដាទី១</div>
+														<div class="value" id="card-std1">0</div>
+														<div class="sub">លទ្ធផលសិក្សា</div>
+													</div>
+													<div class="stat-card green">
+														<div class="label">ស្តង់ដាទី២</div>
+														<div class="value" id="card-std2">0</div>
+														<div class="sub">ការបង្រៀន-រៀន</div>
+													</div>
+													<div class="stat-card orange">
+														<div class="label">ស្តង់ដាទី៣</div>
+														<div class="value" id="card-std3">0</div>
+														<div class="sub">សហគមន៍</div>
+													</div>
+													<div class="stat-card red">
+														<div class="label">ស្តង់ដាទី៤</div>
+														<div class="value" id="card-std4">0</div>
+														<div class="sub">ដំណើរការ</div>
+													</div>
+													<div class="stat-card purple">
+														<div class="label">ស្តង់ដាទី៥</div>
+														<div class="value" id="card-std5">0</div>
+														<div class="sub">គណនេយ្យភាព</div>
+													</div>
+												</div>
+												<div class="plan-wrap">
+													<div class="title" style="text-align: center; font-size: 20px;">ផែនការប្រតិបត្តិ ឆ្នាំ២០២៦
+        </div>
+													<table id="planTable">
+														<thead>
+															<tr>
+																<th rowspan="2" style="width:22px">ល.រ</th>
+																<th rowspan="2" style="width:22px">សូចនាករ</th>
+																<th rowspan="2" style="width:200px">លទ្ធផលរំពឹងទុក</th>
+																<th rowspan="2" style="width:220px">សកម្មភាព</th>
+																<th rowspan="2" style="width:30px">ឯកតា</th>
+																<th colspan="4">ក្របខណ្ឌពេលវេលា</th>
+																<th rowspan="2" style="width:90px">អ្នកទទួលខុសត្រូវ</th>
+																<th rowspan="2" style="width:60px">ថវិកាសរុប</th>
+																<th colspan="4">ប្រភពថវិកា</th>
+															</tr>
+															<tr>
+																<th style="width:22px">Q1</th>
+																<th style="width:22px">Q2</th>
+																<th style="width:22px">Q3</th>
+																<th style="width:22px">Q4</th>
+																<th style="width:75px">រដ្ឋ</th>
+																<th style="width:75px">ដៃគូ</th>
+																<th style="width:75px">សហគមន៍</th>
+																<th style="width:75px">ផ្សេងៗ</th>
+															</tr>
+														</thead>
+														<tbody id="planBody"></tbody>
+													</table>
+												</div>
+											</div>
+											<div class="panel" id="panel3">
+												<div class="summary-bar">
+													<div class="stat-card">
+														<div class="label">💰 សរុបថវិការួម</div>
+														<div class="value" id="r3-grand-total">0</div>
+														<div class="sub">លានរៀល</div>
+													</div>
+													<div class="stat-card blue">
+														<div class="label">ស្តង់ដាទី១</div>
+														<div class="value" id="r3-std1">0</div>
+														<div class="sub">លទ្ធផលសិក្សា</div>
+													</div>
+													<div class="stat-card green">
+														<div class="label">ស្តង់ដាទី២</div>
+														<div class="value" id="r3-std2">0</div>
+														<div class="sub">ការបង្រៀន-រៀន</div>
+													</div>
+													<div class="stat-card orange">
+														<div class="label">ស្តង់ដាទី៣</div>
+														<div class="value" id="r3-std3">0</div>
+														<div class="sub">សហគមន៍</div>
+													</div>
+													<div class="stat-card red">
+														<div class="label">ស្តង់ដាទី៤</div>
+														<div class="value" id="r3-std4">0</div>
+														<div class="sub">ដំណើរការ</div>
+													</div>
+													<div class="stat-card purple">
+														<div class="label">ស្តង់ដាទី៥</div>
+														<div class="value" id="r3-std5">0</div>
+														<div class="sub">គណនេយ្យភាព</div>
+													</div>
+												</div>
+												<div class="report-wrap">
+													<div class="title" style="text-align: center; font-size: 20px;">របាយការណ៍សមិទ្ធិកម្ម ប្រចាំឆមាសទី១
+        </div>
+													<table id="reportTable">
+														<thead>
+															<tr>
+																<th rowspan="2" style="width:4%;">ល.រ</th>
+																<th rowspan="2" style="width:4%;">សូចនាករ</th>
+																<th rowspan="2" style="width:18%;">លទ្ធផលរំពឹងទុក</th>
+																<th rowspan="2" style="width:18%;">សកម្មភាព</th>
+																<th colspan="3" style="width:8%;">ស្ថានភាព</th>
+																<th rowspan="2" style="width:6%;">% នៃសម្រេចបាន</th>
+																<th rowspan="2" style="width:16%;">លទ្ធផលសម្រេច (ធាតុចេញ)</th>
+																<th rowspan="2" style="width:7%;">ថវិកាគ្រោង
+																	<br>(លានរៀល)
+																	</th>
+																	<th colspan="4" style="width:12%;">ប្រភពធនធានចំណាយជាក់ស្ដែង(លានរៀល)</th>
+																	<th rowspan="2" style="width:7%;">ថវិកានៅសល់</th>
+																	<th rowspan="2" style="width:10%;">សេចក្ដីបញ្ជាក់ផ្សេងៗ</th>
+																</tr>
+																<tr>
+																	<th>១</th>
+																	<th>២</th>
+																	<th>៣</th>
+																	<th>រដ្ឋ</th>
+																	<th>ដៃគូ</th>
+																	<th>សហ
+																		<br>គមន៍
+																		</th>
+																		<th>ផ្សេងៗ</th>
+																	</tr>
+																</thead>
+																<tbody id="reportBody"></tbody>
+															</table>
+														</div>
+													</div>
+												</div>
+												<div class="toast" id="toast"></div>
+												<style>
+  /* បង្កើត Flexbox សម្រាប់ចែកជា ២ កូឡោន ឆ្វេង-ស្ដាំ */
+  .footer-container {
+    display: flex;
+    justify-content: space-between; /* រុញមួយទៅឆ្វេង បំផុត មួយទៅស្ដាំបំផុត */
+    align-items: flex-start;
+    width: 100%;
+    margin-top: 20px;
+  }
+
+  /* កំណត់ទំហំប្រអប់សហត្ថលេខានីមួយៗ */
+  .sig-col {
+    width: 45%; /* យកទំហំ ៤៥% ម្នាក់ ដើម្បីកុំឱ្យជាន់គ្នា */
+  }
+
+  .sig-box {
+    font-family: 'Khmer OS Battambang', 'Khmer OS Muol Light', sans-serif;
+    line-height: 1.8;
+  }
+</style>
+												<div class="footer">
+													<div class="footer-container">
+														<div class="sig-col">
+															<div style="text-align: center; font-style: italic; margin-bottom: 10px;">បានឃើញ និងពិនិត្យត្រឹមត្រូវ</div>
+															<div class="sig-box">
+																<div style="text-align: left;" id="footerDateLunar1">ថ្ងៃ.................ខែ........... ឆ្នាំ........ស័ក ព.ស ២៥៧០</div>
+																<div style="text-align: left;" id="footerDateSolar1">ធ្វើនៅ ............ ថ្ងៃទី...... ខែ........... ឆ្នាំ២០២៦</div>
+																<div style="text-align: center; font-weight: bold; margin-top: 5px;">ប្រធាន គ.គ.ស.</div>
+															</div>
+														</div>
+														<div class="sig-box">
+															<div style="text-align: left;" id="footerDateLunar2">ថ្ងៃ.................ខែ........... ឆ្នាំ........ស័ក ព.ស ២៥៧០</div>
+															<div style="text-align: left;" id="footerDateSolar2">ធ្វើនៅ ............ ថ្ងៃទី...... ខែ........... ឆ្នាំ២០២៦</div>
+															<div style="text-align: center; font-weight: bold; margin-top: 5px;">នាយិកា</div>
+															<br>
+																<br>
+																	<br>
+																	</div>
+																</div>
+															</div>
+															<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, get, onValue }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey:"AIzaSyBNkab_tdoNkMfRIRy8LHw1S32c-l-U2GQ",
+  authDomain:"flutter-ai-playground-81ea7.firebaseapp.com",
+  databaseURL:"https://flutter-ai-playground-81ea7-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"flutter-ai-playground-81ea7",
+  storageBucket:"flutter-ai-playground-81ea7.firebasestorage.app",
+  messagingSenderId:"653381912019",
+  appId:"1:653381912019:web:7107cea50d71a9ad20db26"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+const REF_3YEAR  = ref(db, 'school-plan/plan3year');
+const REF_ACTION = ref(db, 'school-plan/actionplan');
+const REF_REPORT = ref(db, 'school-plan/reportplan');
+
+//════ KHMER DATE ════
+function toKhNum(n){const d=["០","១","២","៣","៤","៥","៦","៧","៨","៩"];return String(n).replace(/\d/g,c=>d[+c]);}
+const KH_MONTHS_SOLAR=["មករា","កុម្ភៈ","មីនា","មេសា","ឧសភា","មិថុនា","កក្កដា","សីហា","កញ្ញា","តុលា","វិច្ឆិកា","ធ្នូ"];
+const KH_WEEKDAYS=["អាទិត្យ","ចន្ទ","អង្គារ","ពុធ","ព្រហស្បតិ៍","សុក្រ","សៅរ៍"];
+const KH_ANIMALS=["ជូត","ឆ្លូវ","ខាល","ថោះ","រោង","ម្សាញ់","មមី","មមែ","វក","រកា","ច","កុរ"];
+const KH_SAK=["ឯក","ទោ","ត្រី","ចត្វា","បញ្ចស័ក","ឆ","សប្ត","អដ្ឋ","នព","សំរឹទ្ធ"];
+function moonPhase(date){const r=new Date("2000-01-06T18:14:00Z"),syn=29.53059,diff=(date-r)/864e5+7/24;return((diff%syn)+syn)%syn;}
+function khLunarMonth(nm){const m=nm.getMonth(),d=nm.getDate(),ranges=[[1,6,2,17,"ផល្គុន"],[2,18,3,16,"ចេត្រ"],[3,17,4,15,"វិសាខ"],[4,16,5,14,"ជេស្ឋ"],[5,15,6,13,"អាសាឍ"],[6,14,7,12,"ស្រាពណ៍"],[7,13,8,10,"ភទ្របទ"],[8,11,9,9,"អស្សុជ"],[9,10,10,8,"កក្តិក"],[10,9,11,7,"មិគសិរ"],[11,8,0,6,"បុស្ស"]];for(const[sm,sd,em,ed,name]of ranges){if(sm>em){if(m===sm&&d>=sd)return name;if(m===em&&d<=ed)return name;}else{if(m===sm&&d>=sd&&(m!==em||d<=ed))return name;if(m>sm&&m
+																<em)return name;if(m===em&&d<=ed)return name;}}return"មាឃ";}
+function khAnimal(date){const y=date.getFullYear(),mo=date.getMonth(),dy=date.getDate(),adj=mo
+																	<3||(mo===3&&dy
+																		<14)?y-1:y;return KH_ANIMALS[(((adj-2025+5)%12)+12)%12];}
+function khSak(date){return KH_SAK[(date.getFullYear()+543+8)%10];}
+function fmtKhDate(date){const ph=moonPhase(date),raw=Math.floor(ph);const dayType=raw
+																			<15?"កើត":"រោច",dayNum=raw
+																				<15?raw+1:raw-14;const nm=new Date(date-ph*864e5);const lunar=`ថ្ងៃ${KH_WEEKDAYS[date.getDay()]} ${toKhNum(dayNum)}${dayType} ខែ${khLunarMonth(nm)} ឆ្នាំ${khAnimal(date)} ${khSak(date)}ស័ក ព.ស ${toKhNum(date.getFullYear()+543)}`;const solar=`ថ្ងៃទី${toKhNum(date.getDate())} ខែ${KH_MONTHS_SOLAR[date.getMonth()]} ឆ្នាំ${toKhNum(date.getFullYear())}`;return{lunar,solar};}
+function addWD(date,n){let d=new Date(date),c=0;while(c
+																					<n){d.setDate(d.getDate()+1);if(d.getDay()!==0&&d.getDay()!==6)c++;}return d;}
+function fillFooterDates(){
+  const {lunar,solar}=fmtKhDate(new Date());
+  const set1=document.getElementById('footerDateLunar1');
+  const set2=document.getElementById('footerDateSolar1');
+  const set3=document.getElementById('footerDateLunar2');
+  const set4=document.getElementById('footerDateSolar2');
+  if(set1)set1.textContent=lunar;
+  if(set2)set2.textContent='ធ្វើនៅ ............ '+solar;
+  if(set3)set3.textContent=lunar;
+  if(set4)set4.textContent='ធ្វើនៅ ............ '+solar;
+}
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',fillFooterDates);
+}else{
+  fillFooterDates();
+}
+
+// ═══════════════════════════════════════════════════
+// PANEL 1 DATA
+// ═══════════════════════════════════════════════════
+const DEFAULT_ROWS = [["ថវិកា បឋម + មត្តេយ្យ","","","13,903,100","","","","","",""],["ថវិកា បមម","","","12,556,700","","","","","",""],["ស្តង់ដាទី១ លទ្ធផលសិក្សារបស់សិស្ស (៥សូចនាករគន្លឹះ ៩សូចនាកររង)","","","2,498,100","","","","","",""],["១ ការប្រមូលកុមារចូលរៀន","","","400,000","","","","","",""],["","ភាគរយកុមារថ្នាក់ទី១ចូលរៀនត្រឹមត្រូវតាមអាយុ","","400,000","98","100","100","- ធ្វើបច្ចុប្បន្នភាពស្ថិតិសិស្សអាយុ៦ឆ្នាំ","100","100"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["២ កុមាររៀនបានគង់វង្សនៅក្នុងសាលារៀន","","","429,500","","","","","",""],["","អត្រាបោះបង់ការសិក្សា","","429,500","4","2","1","- នាយកសាលាចាត់តំណាងចុះផ្ទះសិស្ស","1","0"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["","អត្រាត្រួតថ្នាក់","","-","8","5","2","- ចុះផ្ទះសិស្សអវត្តមាន","2","1"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["៣ លទ្ធផលនៃការសិក្សារបស់សិស្ស","","","1,413,000","","","","","",""],["","ភាគរយសិស្សមាននិទ្ទេស A B និង C មុខវិជ្ជាភាសាខ្មែរ","","1,213,000","35","45","50","គណៈគ្រប់គ្រងដឹកនាំរៀបចំសំណួរតេស្ត","50","50"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["","ភាគរយសិស្សមាននិទ្ទេស A B និង C មុខវិជ្ជាគណិតវិទ្យា","","200,000","35","45","50","• រៀបចំដំណើរការធ្វើតេស្ត","50","50"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["","ភាគរយសិស្សថ្នាក់ទី៣ អានតាមស្តង់ដា (៤៥-៦០ ពាក្យ/នាទី)",""," -","40","45","50","• យកលទ្ធផលតេស្តទៅកែលម្អការបង្រៀន","50","50"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["","ភាគរយសិស្សថ្នាក់ទី៦ អានតាមស្តង់ដា (១០០-១២០ ពាក្យ/នាទី)",""," -","40","45","50","គណៈគ្រប់គ្រងដឹកនាំរៀបចំតារាង","50","50"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["៤ ស្ថានភាពអាហារូបត្ថម្ភរបស់សិស្ស","","","105,000","","","","","",""],["","ភាគរយសិស្សមានស្ថានភាពអាហារូបត្ថម្ភធម្មតា",""," -","90","90","96","· រៀបចំបញ្ជីកត់ត្រាអំពីស្ថានភាពអាហារូបត្ថម្ភ","96","96"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["","ភាគរយសិស្សដែលមានបញ្ហាអាហារូបត្ថម្ភទទួលបានអន្តរាគមន៍","","0","25","30","40","· រក្សទុកឯកសារភស្តុតាង","40","40"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["","ភាគរយសិស្សក្រីក្រទទួលបានអាហារូបករណ៍","","105,000","70","80","85","· ស្រង់ស្ថិតិគ្រួសារសិស្សមានបណ្ណក្រីក្រ","85","85"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["៥ សីលធម៌ និងឥរិយាបថរបស់សិស្ស","","","150,600","","","","","",""],["","ភាគរយកុមារទទួលបានការប្រឹក្សាយោបល់","","150,600","30","50","60","- របាយការណ៍ចំនួនកុមារដែលទទួលប្រឹក្សា","60","60"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["","ភាគរយថ្នាក់រៀនដាក់ពិន្ទុ បំណិន សម្បទា និងចរិយាសម្បទា",""," -","40","50","90","របាយការណ៍ចំនួនថ្នាក់ដែលបានដាក់ពិន្ទុ","90","90"],["","","ស្រី","","","","","","",""],["","","ប្រុស","","","","","","",""],["ស្តង់ដាទី២ ការបង្រៀន និងរៀន (១០សូចនាករគន្លឹះ ២៩សូចនាកររង)","","","7,063,000","","","","","",""],["១ ការអនុវត្តវិធីសាស្ត្របង្រៀនថ្មី","","","1,585,000","","","","","",""],["","ភាគរយគ្រូ ថ្នាក់ទី១-៣ អនុវត្តកញ្ចប់អំណានថ្នាក់ដំបូង","","490,000","50","50","60","• អនុវត្តវិធីសាស្ត្របង្រៀនថ្មី","60","60"],["","ភាគរយគ្រូ ថ្នាក់ទី១-៣ អនុវត្តកញ្ចប់គណិតវិទ្យាថ្នាក់ដំបូង","","340,000","50","50","60","• អនុវត្តកញ្ចប់គណិតវិទ្យា","60","60"],["","ភាគរយគ្រូបង្រៀនចូលរៀនវគ្គអភិវឌ្ឍសមត្ថភាព","","300,000","25","30","30","សាលារៀបចំផែនការអភិវឌ្ឍ","30","30"],["","ចំនួនកិច្ចការជាគម្រោង គ្រូ ថ្នាក់ទី៤-៦/ឆ្នាំ","","240,000","1","2","5","• ធ្វើផែនការ Adaptive learning","5","5"],["","ភាគរយសិស្សបានធ្វើកិច្ចការផ្ទះ និងមានការកែពីគ្រូ","","115,000","25","30","35","• របាយការណ៍ផែនការ-លទ្ធផល","35","35"],["២ ការអនុវត្តកម្មវិធីសិក្សា និងការរៀបចំផែនការបង្រៀន","","","1,766,000","","","","","",""],["","ភាគរយថ្នាក់រៀនមានបំណែងចែកកម្មវិធីសិក្សា","","592,000","80","100","100","គ្រូរៀបចំបំណែងចែកកម្មវិធីប្រចាំឆ្នាំ","100","100"],["","ភាគរយគ្រូបានរៀបចំកិច្ចតែងការបង្រៀន","","984,000","60","70","75","គ្រូធ្វើស្វ័យវាយតម្លៃ","75","75"],["","ចំនួនដងថ្នាក់រៀនបិទទ្វារ","","100,000","2","2","1","រៀបចំរបាយការណ៍វត្តមានគ្រូ-សិស្ស","1","1"],["","ចំនួនថ្ងៃសាលាបិទ មិនតាមប្រតិទិន",""," -","4","2","1","អនុវត្តលិខិតលេខ ៥៤","1","1"],["","ភាគរយថ្នាក់ទី៤-៦ បានបង្រៀនភាសាបរទេស",""," -","60","70","80","ដាក់កម្មវិធីភាសាបរទេស","80","80"],["","ភាគរយថ្នាក់ទី៤-៦ បានបង្រៀនបំណិនជីវិតមូលដ្ឋាន",""," -","50","60","65","ដាក់មេរៀនបំណិនមូលដ្ឋាន","65","65"],["","ភាគរយសិស្សអវត្តមានលើស ៤ ដង/ឆ្នាំ",""," -","7","4","2","ស្រង់វត្តមានប្រចាំ","2","2"],["៣ សម្ភារៈរៀន និងបង្រៀន","","","2,954,000","","","","","",""],["","ភាគរយសិស្សមានសៀវភៅសិក្សាគោល","","689,000","80","85","85","រៀបចំបញ្ជីគ្រប់គ្រងសៀវភៅ","85","85"],["","ភាគរយសិស្ស ថ្នាក់ទី១-៣ មានកញ្ចប់អំណាន ដែលមាតាបិតាទិញ","","500,000","40","50","65","ណែនាំមាតាបិតាទិញសៀវភៅ","65","65"],["","ភាគរយគ្រូផលិត-ប្រើប្រាស់សម្ភារឧបទេស","","1,285,000","50","60","65","- មានសម្ភារគ្រប់គ្រាន់","65","65"],["","ភាគរយគ្រូប្រើប្រាស់បច្ចេកវិទ្យា","","480,000","20","40","50","គ្រូទទួលការបណ្ដុះបណ្ដាល","50","50"],["៤ ការជួយគាំទ្រសិស្ស","","","458,000","","","","","",""],["","ភាគរយសិស្ស-មាតាបិតា ចុះកិច្ចព្រមព្រៀង",""," -","20","25","25","ប្រជុំមាតាបិតា","25","25"],["","ភាគរយថ្នាក់ប្រជុំ-មាតាបិតា ទៀងទាត់",""," -","35","50","60","ចូលរួមប្រជុំ","60","60"],["","ភាគរយសិស្សរៀនយឺត ទទួលការជួយ/ខែ","","458,000","50","50","60","គ្រូរៀបចំ","60","60"],["៥ ដំណើរការបណ្ណាល័យ",""," "," -","","","","","",""],["","ចំនួនសៀវភៅសិស្សខ្ចី-សង/ឆ្នាំ",""," -","10","15","20","បណ្ណារក្សរៀបចំ","20","20"],["","ចំនួនដងគ្រូនាំសិស្សចូលបណ្ណាល័យ/ឆ្នាំ",""," -","15","25","25","ផែនការអំណាន","25","25"],["ស្តង់ដាទី៣ ការចូលរួមរបស់សហគន៍ (៣សូចនាករ ៥សូចនាកររង)","","","996,000","","","","","",""],["១ ការបង្កើត-ដំណើរការ គ.គ.ស. និង គ.គ.ថ.","","","626,000","","","","","",""],["","ចំនួនដង គ.គ.ស. ប្រជុំ/ឆ្នាំ","","526,000","2","3","4","- មានរបាយការណ៍ប្រជុំ","4","4"],["","ភាគរយថ្នាក់រៀនបង្កើត-ដំណើរការ គ.គ.ថ.","","100,000","40","50","60","- មានរចនាសម្ព័ន្ធ","70","75"],["២ ការចូលរួមរបស់សហគមន៍",""," "," -","","","","","",""],["","សាលាមានកិច្ចសហប្រតិបត្តិការជាមួយដៃគូ",""," -","អង្គការស្អាត","world vision(បណ្ណាល័យ)","world vision(សម្ភារ)","- ស្វែងរកដៃគូ","world vision","world vision"],["","ភាគរយសិស្សត្រៀមបោះបង់ ត្រឡប់មករៀន",""," -","2","8","10","- ប្រជុំណែនាំ-ទប់ស្កាត់","15","25"],["៣ ការគាំទ្ររបស់សហគមន៍","","","370,000","","","","","",""],["","បរិមាណចំណូលមូលនិធិ","","370,000","ស្មើ","ស្មើ","ស្មើ","- ប្រៀបធៀបចំណូល-ចំណាយ","ស្មើ","ស្មើ"],["ស្តង់ដាទី៤ ដំណើរការប្រតិបត្តិ (៦សូចនាករ ២១សូចនាកររង)","","","2,353,000","","","","","",""],["១ ការគ្រប់គ្រងទូទៅ និងរដ្ឋបាល","","","1,197,000","","","","","",""],["","ការរៀបចំទីចាត់ការ","","1,197,000","មានទីចាត់ការ","មានសម្ភារៈ","ទីចាត់ការថ្មី","- ស្អាត-រៀបចំ","ស្អាត","ស្អាត"],["","ប្រើប្រាស់ App គ្រប់គ្រងទិន្នន័យ",""," -","មាន APP","ប្រើប្រាស់","Version ថ្មី","- FMIS, HRMIS","Version ថ្មី","Version ថ្មី"],["","ភាគរយគ្រូលើស-ខ្វះ",""," -","1","0","0","· ប្រជុំ គ.គ.ស. ចាត់តំណាង","0","0"],["២ ការរៀបចំផែនការអភិវឌ្ឍ","","","672,000","","","","","",""],["","ផែនការ ៥ឆ្នាំ/៣ឆ្នាំ/ប្រចាំឆ្នាំ","","672,000","2","4","4","- ប្រជុំ-ពិភាក្សា","4","4"],["ស្តង់ដាទី៥ គណនេយ្យភាព (៣សូចនាករ ៥សូចនាកររង)","","","992,600","","","","","",""],["១ វេទិកាសាធារណៈ","","","112,000","","","","","",""],["","ការជួបប្រជុំមាតាបិតា",""," -","3ខែ/ម្ដង","3ខែ/ម្ដង","3ខែ/ម្ដង","• ប្រជុំ-ពិភាក្សា","3ខែ/ម្ដង","3ខែ/ម្ដង"],["២ ការផ្សព្វផ្សាយព័ត៌មានសាធារណៈ","","","880,600","","","","","",""],["","លទ្ធផលតេស្ត-ព័ត៌មានបិទផ្សាយ","","880,600","1ត្រីមាស/ម្ដង","1ត្រីមាស/ម្ដង","1ត្រីមាស/ម្ដង","• ប្រជុំ-ពិភាក្សា","ឯកសារ","ឯកសារ"]];
+
+let tableData1 = DEFAULT_ROWS.map((r,i)=>({id:i,cells:[...r]}));
+let changedRows1 = new Set();
+
+// ── Parse budget from string like "2,498,100" or " -" ──
+function parseBudget(s){ s=String(s||'').replace(/[^0-9.]/g,''); const n=parseFloat(s); return isNaN(n)?0:n; }
+function fmtBudget(n){ if(n===0)return '—'; return n.toLocaleString('en-US'); }
+
+// ── Calc Panel 1 standard budget totals from section-header rows ──
+function calcStdCards1(data){
+  // Find section-header rows by cells[0] matching ស្តង់ដាទីX (the "target row" for each standard)
+  const stdMap={ 'std1':0,'std2':0,'std3':0,'std4':0,'std5':0 };
+  const stdPattern = [
+    {id:'std1', re:/^ស្តង់ដាទី១/},
+    {id:'std2', re:/^ស្តង់ដាទី២/},
+    {id:'std3', re:/^ស្តង់ដាទី៣/},
+    {id:'std4', re:/^ស្តង់ដាទី៤/},
+    {id:'std5', re:/^ស្តង់ដាទី៥/},
+  ];
+  // Grand total budget comes from the two top budget rows (ថវិកា...), summed together
+  let grandFromBudgetRows = 0;
+  data.forEach(row=>{
+    const c0 = row.cells[0]||'';
+    if(/^ថវិកា/.test(c0)){
+      grandFromBudgetRows += parseBudget(row.cells[3]);
+    }
+    stdPattern.forEach(sp=>{
+      if(sp.re.test(c0)){
+        stdMap[sp.id] = parseBudget(row.cells[3]);
+      }
+    });
+  });
+  const total = grandFromBudgetRows;
+  const se=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=fmtBudget(v);};
+  se('stat-grand1', total);
+  se('stat-std1', stdMap.std1);
+  se('stat-std2', stdMap.std2);
+  se('stat-std3', stdMap.std3);
+  se('stat-std4', stdMap.std4);
+  se('stat-std5', stdMap.std5);
+}
+
+function renderTable1(data) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML='';
+  // Sum of the 5 ស្តង់ដាទីX budgets — used to auto-fill the "គោលដៅ" white column
+  // on the two top ថវិកា rows. We deliberately scan only ស្តង់ដាទីX rows here,
+  // never the ថវិកា... rows themselves, to avoid summing a row into itself.
+  let sumOfStandards = 0;
+  data.forEach(row=>{
+    if(/^ស្តង់ដាទី/.test(row.cells[0]||'')) sumOfStandards += parseBudget(row.cells[3]);
+  });
+  data.forEach((row,ri)=>{
+    const tr=document.createElement('tr');
+    const c=row.cells;
+    const c0=c[0]||'',c1=c[1]||'',c2=c[2]||'';
+    const isBudgetRow = /^ថវិកា/.test(c0);
+    if(c0.match(/^ស្តង់ដា/)) tr.classList.add('section-header');
+    else if(c0.match(/^[១២៣៤៥]/)) tr.classList.add('sub-header');
+    else if(!c0&&c1&&!c2) tr.classList.add('indicator-row');
+    if(c0){
+      const td=makeTd1(c0,ri,0,changedRows1.has(ri));
+      td.colSpan=3;td.classList.add('label-main');tr.appendChild(td);
+    } else if(c1){
+      const b=document.createElement('td');b.style.cssText='width:28px;background:#f8fafc;border-right:none;';tr.appendChild(b);
+      const td=makeTd1(c1,ri,1,changedRows1.has(ri));td.colSpan=2;td.classList.add('label-indicator');tr.appendChild(td);
+    } else if(c2){
+      const b0=document.createElement('td');b0.style.cssText='width:28px;background:#f8fafc;border-right:none;';tr.appendChild(b0);
+      const b1=document.createElement('td');b1.style.cssText='background:#f8fafc;border-right:none;';tr.appendChild(b1);
+      const td=makeTd1(c2,ri,2,changedRows1.has(ri));td.classList.add('label-gender');tr.appendChild(td);
+    } else {
+      const td=document.createElement('td');td.colSpan=3;tr.appendChild(td);
+    }
+    for(let ci=3;ci
+																						<c.length;ci++){
+      if(isBudgetRow && ci===6){
+        // Auto-calculated "គោលដៅ" cell — not user-editable, always reflects
+        // the live sum of the 5 standard budgets.
+        const td=document.createElement('td');
+        td.textContent = fmtBudget(sumOfStandards);
+        td.style.cssText='font-weight:700;color:#1565C0;background:#F3F8FF;';
+        td.title='គណនាស្វ័យប្រវត្តិ = សរុបថវិកាស្តង់ដាទី១-៥';
+        tr.appendChild(td);
+        continue;
+      }
+      const td=makeTd1(c[ci],ri,ci,changedRows1.has(ri));
+      if(ci===3)td.classList.add('budget-cell');
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  });
+  calcStdCards1(data);
+}
+
+function makeTd1(text,ri,ci,changed){
+  const td=document.createElement('td');
+  td.dataset.row=ri;td.dataset.col=ci;td.textContent=text;
+  td.classList.add('editable-cell');
+  if(changed)td.classList.add('changed-cell');
+  td.addEventListener('dblclick',()=>startEdit1(td,ri,ci));
+  return td;
+}
+function startEdit1(td,ri,ci){
+  if(td.querySelector('textarea'))return;
+  const old=tableData1[ri].cells[ci];
+  td.classList.add('editing');
+  const ta=document.createElement('textarea');
+  ta.className='cell-input';ta.value=old;ta.rows=Math.max(2,Math.ceil(old.length/30));
+  td.textContent='';td.appendChild(ta);ta.focus();ta.select();
+  ta.addEventListener('blur',()=>finishEdit1(td,ta,ri,ci,old));
+  ta.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ta.blur();}
+    if(e.key==='Escape'){ta.value=old;ta.blur();}
+  });
+}
+function finishEdit1(td,ta,ri,ci,old){
+  const nv=ta.value.trim();
+  td.classList.remove('editing');td.textContent=nv;
+  if(nv!==old){
+    tableData1[ri].cells[ci]=nv;changedRows1.add(ri);
+    td.classList.add('changed-cell');
+    calcStdCards1(tableData1);
+  }
+  if(ci===3)td.classList.add('budget-cell');
+}
+
+// ═══════════════════════════════════════════════════
+// PANEL 2 DATA
+// ═══════════════════════════════════════════════════
+const PLAN_ROWS=[
+  { id:'total', type:'total', label:'សរុប', colspan:10 },
+  { id:'std1', type:'standard', label:'ស្តង់ដាទី១៖ លទ្ធផលសិក្សារបស់សិស្ស', colspan:10 },
+  { id:'s1g1', type:'indicator', label:'១ ការប្រមូលកុមារចូលរៀន', colspan:9 },
+  { id:'r1', type:'data', no:'', indicator:'១.១', result:'ភាគរយកុមារថ្នាក់ទី១ចូលរៀនត្រឹមត្រូវតាមអាយុ', activity:'សាលាបានប្រជុំជាមួយសហគមន៍ស្តីពីការប្រមូលកុមារចូលរៀន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s1g2', type:'indicator', label:'២ កុមាររៀនបានគង់វង្សនៅក្នុងសាលារៀន', colspan:9 },
+  { id:'r2', type:'data', no:'', indicator:'២.១', result:'អត្រាបោះបង់ការសិក្សា', activity:'ប្រជុំជាមួយអាណាព្យាបាលសិស្ស ជម្រុញកូនៗឱ្យមករៀន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r3', type:'data', no:'', indicator:'២.២', result:'អត្រាត្រួតថ្នាក់', activity:'ប្រជុំជាមួយសហគមន៍ ដើម្បីគាំទ្រកម្មវិធីជួយសិស្សរៀនយឺត', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s1g3', type:'indicator', label:'៣ លទ្ធផលនៃការសិក្សារបស់សិស្ស', colspan:9 },
+  { id:'r4', type:'data', no:'', indicator:'៣.១', result:'ភាគរយសិស្សមាននិទ្ទេស A B និង C មុខវិជ្ជាភាសាខ្មែរ', activity:'ធ្វើផែនការរៀនសូត្រ ធ្វើតេស្តស្តង់ដាតាមខែ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r5', type:'data', no:'', indicator:'៣.២', result:'ភាគរយសិស្សមាននិទ្ទេស A B និង C មុខវិជ្ជាគណិតវិទ្យា', activity:'ធ្វើតេស្តសិស្ស រៀបចំការប្រឡងឆមាស', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r6', type:'data', no:'', indicator:'៣.៣', result:'ភាគរយសិស្សថ្នាក់ទី៣ មានសមត្ថភាពអានតាមស្តង់ដា', activity:'អនុវត្តកញ្ចប់អំណានថ្នាក់ទី៣', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r7', type:'data', no:'', indicator:'៣.៤', result:'ភាគរយសិស្សថ្នាក់ទី៦ មានសមត្ថភាពអានតាមស្តង់ដា', activity:'អនុវត្តកញ្ចប់អំណានថ្នាក់ទី៦', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s1g4', type:'indicator', label:'៤ ស្ថានភាពអាហារូបត្ថម្ភរបស់សិស្ស', colspan:9 },
+  { id:'r8', type:'data', no:'', indicator:'៤.១', result:'ភាគរយសិស្សមានស្ថានភាពអាហារូបត្ថម្ភធម្មតា', activity:'កត់ត្រា តាមដានស្ថានភាពការលូតលាស់', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r9', type:'data', no:'', indicator:'៤.២', result:'ភាគរយសិស្សដែលមានបញ្ហាអាហារូបត្ថម្ភទទួលបានកិច្ចអន្តរាគមន៍', activity:'បញ្ជូនសិស្សទទួលសេវាសុខភាព', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r10', type:'data', no:'', indicator:'៤.៣', result:'ភាគរយសិស្សក្រីក្រទទួលបានអាហារូបករណ៍', activity:'ចុះឈ្មោះសិស្សមានបណ្ណសមធម៌', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s1g5', type:'indicator', label:'៥ សីលធម៌ និងឥរិយាបថរបស់សិស្ស', colspan:9 },
+  { id:'r11', type:'data', no:'', indicator:'៥.១', result:'ភាគរយកុមារទទួលបានការប្រឹក្សាយោបល់', activity:'គាំទ្រការពារកុមារពីអំពើហឹង្សា', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r12', type:'data', no:'', indicator:'៥.២', result:'ភាគរយថ្នាក់រៀនដាក់ពិន្ទុ បំណិន សម្បទា និងចរិយាសម្បទា', activity:'សាលាបានរៀបចំសៀវភៅតាមដានការសិក្សា', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+
+  { id:'std2', type:'standard', label:'ស្តង់ដាទី២៖ ការបង្រៀន និងរៀន (១០សូចនាករគន្លឹះ និង ២៩សូចនាកររង)', colspan:10 },
+  { id:'s2g1', type:'indicator', label:'១ ការអនុវត្តវិធីសាស្ត្របង្រៀនថ្មី', colspan:9 },
+  { id:'r13', type:'data', no:'', indicator:'១.១', result:'ភាគរយគ្រូ ថ្នាក់ទី១-៣ អនុវត្តកញ្ចប់អំណានថ្នាក់ដំបូង', activity:'អនុវត្តកញ្ចប់អំណាន ថ្នាក់ទី៣', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r14', type:'data', no:'', indicator:'១.២', result:'ភាគរយគ្រូ ថ្នាក់ទី១-៣ អនុវត្តកញ្ចប់គណិតវិទ្យាថ្នាក់ដំបូង', activity:'អនុវត្តកញ្ចប់អំណាន ថ្នាក់ទី៦', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r15', type:'data', no:'', indicator:'១.៣', result:'ភាគរយគ្រូបង្រៀនចូលរៀនវគ្គអភិវឌ្ឍសមត្ថភាព', activity:'គ្រូបានចូលរួមរៀនវគ្គជំនាញ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r16', type:'data', no:'', indicator:'១.៤', result:'ចំនួនកិច្ចការជាគម្រោង គ្រូ ថ្នាក់ទី៤-៦ ប្រចាំឆ្នាំ', activity:'ធ្វើរបាយការណ៍ ផែនការ និងកិច្ចការ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r17', type:'data', no:'', indicator:'១.៥', result:'ភាគរយសិស្សបានធ្វើកិច្ចការផ្ទះ និងមានការកែពីគ្រូ', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s2g2', type:'indicator', label:'២ ការអនុវត្តកម្មវិធីសិក្សា និងការរៀបចំផែនការបង្រៀន', colspan:9 },
+  { id:'r18', type:'data', no:'', indicator:'២.១', result:'ភាគរយថ្នាក់រៀនមានបំណែងចែកកម្មវិធីសិក្សា', activity:'បែងចែកកម្មវិធីសិក្សាតាមមុខវិជ្ជា', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r19', type:'data', no:'', indicator:'២.២', result:'ភាគរយគ្រូបានរៀបចំកិច្ចតែងការបង្រៀន', activity:'គ្រូបានរៀបចំ ផ្ទៀងផ្ទាត់ ចុះហត្ថលេខាពីនាយក', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r20', type:'data', no:'', indicator:'២.៣', result:'ចំនួនដងថ្នាក់រៀនបិទទ្វារ (មធ្យម)', activity:'គ្រប់គ្រងវត្តមានបុគ្គលិក គ្រូ សិស្ស', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r21', type:'data', no:'', indicator:'២.៤', result:'ចំនួនថ្ងៃសាលាបិទ មិនតាមប្រតិទិន', activity:'គគថ មានផែនការប្រចាំថ្ងៃ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r22', type:'data', no:'', indicator:'២.៥', result:'ភាគរយថ្នាក់ទី៤-៦ បានបង្រៀនភាសាបរទេស', activity:'មានបញ្ចូលកម្មវិធីភាសាបរទេស', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r23', type:'data', no:'', indicator:'២.៦', result:'ភាគរយថ្នាក់ទី៤-៦ បានបង្រៀនបំណិនជីវិតមូលដ្ឋាន', activity:'មានបញ្ចូលកម្មវិធីបំណិនមូលដ្ឋាន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r24', type:'data', no:'', indicator:'២.៧', result:'ភាគរយសិស្សអវត្តមានលើស ៤ ដង/ឆ្នាំ', activity:'កត់ត្រា តាមដានសិស្សអវត្តមានច្រើន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s2g3', type:'indicator', label:'៣ សម្ភារៈរៀន និងបង្រៀន', colspan:9 },
+  { id:'r25', type:'data', no:'', indicator:'៣.១', result:'ភាគរយថ្នាក់រៀនមានបំណែងចែកកម្មវិធីសិក្សា', activity:'បែងចែកកម្មវិធីតាមមុខវិជ្ជា ចំនួនសិស្ស', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r26', type:'data', no:'', indicator:'៣.២', result:'ភាគរយសិស្ស ថ្នាក់ទី១-៣ មានកញ្ចប់អំណាន ដែលមាតាបិតាទិញ', activity:'ប្រជុំ គ្រូ-មាតាបិតា ពិភាក្សាការសិក្សាប្រចាំឆ្នាំ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r27', type:'data', no:'', indicator:'៣.៣', result:'ភាគរយគ្រូបង្រៀនផលិតនិងប្រើប្រាស់សម្ភារឧបទេស', activity:'ធ្វើរបាយការណ៍ ចំនួនសិស្សទិញកញ្ចប់អំណាន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r28', type:'data', no:'', indicator:'៣.៤', result:'ភាគរយគ្រូប្រើប្រាស់បច្ចេកវិទ្យាបំរើការរៀន', activity:'បង្កើនចំនួនគ្រូប្រើប្រាស់កុំព្យូទ័រ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s2g4', type:'indicator', label:'៤ ការជួយគាំទ្រសិស្ស', colspan:9 },
+  { id:'r29', type:'data', no:'', indicator:'៤.១', result:'ភាគរយសិស្ស-មាតាបិតា ចុះកិច្ចព្រមព្រៀងប្រចាំឆ្នាំ', activity:'សាលាមានបញ្ជីកត់ត្រា ចំនួនសិស្សទទួលលំហាត់', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r30', type:'data', no:'', indicator:'៤.២', result:'ភាគរយថ្នាក់រៀនប្រជុំ-មាតាបិតា ពិនិត្យការរៀនទៀងទាត់', activity:'ចុះកិច្ចព្រមព្រៀងលទ្ធផលការប្រចាំឆ្នាំ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r31', type:'data', no:'', indicator:'៤.៣', result:'ភាគរយគ្រូ-បុគ្គលិក ចុះកិច្ចព្រមព្រៀងការងារប្រចាំឆ្នាំ', activity:'ចុះកិច្ចព្រមព្រៀងលទ្ធផលការប្រចាំឆ្នាំ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s2g5', type:'indicator', label:'៥ ដំណើរការបណ្ណាល័យ', colspan:9 },
+  { id:'r32', type:'data', no:'', indicator:'៥.១', result:'ចំនួនសៀវភៅសិស្សខ្ចី-សង/ឆ្នាំ', activity:'បណ្ណាល័យ-បន្ទប់ មានសៀវភៅ បណ្ណរក្ស ឧបករណ៍ឌីជីថល', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r33', type:'data', no:'', indicator:'៥.២', result:'ចំនួនដងគ្រូនាំសិស្សចូលបណ្ណាល័យ/ឆ្នាំ', activity:'មានកាលវីភាគចូលអានសៀវភៅ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s2g6', type:'indicator', label:'៦ ការធ្វើអធិការកិច្ចផ្ទៃក្នុង', colspan:9 },
+  { id:'r34', type:'data', no:'', indicator:'៦.១', result:'ភាគរយគ្រូទទួលការផ្ដល់ប្រឹក្សាអធិការ ≥ ១ ដង/ខែ', activity:'មានផែនការ-របាយការអធិការ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s2g7', type:'indicator', label:'៧ ការប្រជុំបច្ចេកទេស', colspan:9 },
+  { id:'r35', type:'data', no:'', indicator:'៧.១', result:'ចំនួនដងសាលារៀបចំប្រជុំបច្ចេកទេស', activity:'មានផែនការប្រជុំប្រចាំខែ ច្បាស់លាស់', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s2g8', type:'indicator', label:'៨ ការអនុវត្តកម្មវិធីសិក្សាក្រៅម៉ោង', colspan:9 },
+  { id:'r36', type:'data', no:'', indicator:'៨.១', result:'ចំនួនដងប្រកួតប្រជែងអំណាន-គណិត/ឆ្នាំ', activity:'មានផែនការប្រចាំឆ្នាំ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r37', type:'data', no:'', indicator:'៨.២', result:'ចំនួនក្លឹបជួយសិស្សរៀនយឺត', activity:'ថ្នាក់រៀនមានបញ្ជីឈ្មោះសិស្សសិក្សាមុនពេលរៀន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r38', type:'data', no:'', indicator:'៨.៣', result:'ចំនួនដងទស្សនកិច្ចសិក្សា/ឆ្នាំ', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s2g9', type:'indicator', label:'៩ ការអនុវត្តការអប់រំសីលធម៌ ចរិយាធម៌', colspan:9 },
+  { id:'r39', type:'data', no:'', indicator:'៩.១', result:'សាលាមានកម្មវិធីលើកកម្ពស់ចរិយាធម៌', activity:'មានកម្មវិធីអប់រំចិត្ត-សង្គម ព្រះសង្ឃ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r40', type:'data', no:'', indicator:'៩.២', result:'ចំនួនដងព្រះសង្ឃផ្ដល់ធម៌/ឆ្នាំ', activity:'កាលវិភាគមុខវិជ្ជាសិល្បៈ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r41', type:'data', no:'', indicator:'៩.៣', result:'សាលាមានសកម្មភាពសិល្បៈ (ចម្រៀង គំនូរ)', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+
+  { id:'std3', type:'standard', label:'ស្តង់ដាទី៣៖ ការចូលរួមរបស់សហគមន៍ (៣សូចនាករគន្លឹះ ៥សូចនាកររង)', colspan:10 },
+  { id:'s3g1', type:'indicator', label:'១ ការបង្កើតនិងដំណើរការ គ.គ.ស. និង គ.គ.ថ.', colspan:9 },
+  { id:'r42', type:'data', no:'', indicator:'១.១', result:'ចំនួនដង គ.គ.ស. ប្រជុំ/ឆ្នាំ', activity:'មានសេចក្ដីសម្រេចស្ដីពីការបង្កើត គ.គ.ស.', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r43', type:'data', no:'', indicator:'១.២', result:'ភាគរយថ្នាក់រៀនបង្កើតនិងដំណើរការ គ.គ.ថ.', activity:'ស្វែងរកដៃគូប្រតិបត្តិការ-វិនិយោគ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s3g2', type:'indicator', label:'២ ការចូលរួមរបស់សហគមន៍', colspan:9 },
+  { id:'r44', type:'data', no:'', indicator:'២.១', result:'សាលាមានកិច្ចសហប្រតិបត្តិការជាមួយដៃគូ', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r45', type:'data', no:'', indicator:'២.២', result:'ភាគរយសិស្សត្រៀមបោះបង់ ត្រឡប់មករៀន', activity:'ប្រជុំណែនាំ-ទប់ស្កាត់សិស្សបោះបង់', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s3g3', type:'indicator', label:'៣ ការគាំទ្ររបស់សហគមន៍', colspan:9 },
+  { id:'r46', type:'data', no:'', indicator:'៣.១', result:'បរិមាណចំណូលមូលនិធិបង់ចូលសាលា', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+
+  { id:'std4', type:'standard', label:'ស្តង់ដាទី៤៖ ដំណើរប្រតិបត្តិការ និងរដ្ឋបាលសាលារៀន (៦សូចនាករ ២១សូចនាកររង)', colspan:10 },
+  { id:'s4g1', type:'indicator', label:'១ ការគ្រប់គ្រងទូទៅ និងរដ្ឋបាល', colspan:9 },
+  { id:'r47', type:'data', no:'', indicator:'១.១', result:'ការរៀបចំទីចាត់ការ ទុកដាក់ឯកសារ', activity:'រៀបចំរបាយការណ៍ ឯកសារ', unit:'%', q1:'ទីចាត់ការស្អាត', q2:'មានទូ', q3:'រៀបឯកសារ', q4:'ពិនិត្យ', responsible:'លេង ចាន់លាវ', state:'', partner:'', community:'', other:'' },
+  { id:'r48', type:'data', no:'', indicator:'១.២', result:'ប្រើប្រាស់ App គ្រប់គ្រងទិន្នន័យសាលា (EFMS, HRMIS, GSP)', activity:'ប្រើ EFMS HRMIS GSP', unit:'%', q1:'បញ្ចូល', q2:'ប្រើប្រាស់', q3:'ប្រើប្រាស់', q4:'Update', responsible:'អ៊ុន ប៊ុនទុង', state:'', partner:'', community:'', other:'' },
+  { id:'r49', type:'data', no:'', indicator:'១.៣', result:'ភាគរយគ្រូលើស-ខ្វះ បានថយចុះ', activity:'ធ្វើស្ថិតិបុគ្គលិក-សិស្ស-ថ្នាក់', unit:'ដង', q1:'', q2:'', q3:'', q4:'1', responsible:'អ៊ុន ប៊ុនទុង', state:'', partner:'', community:'', other:'' },
+  { id:'s4g2', type:'indicator', label:'២ ការរៀបចំផែនការអភិវឌ្ឍសាលា', colspan:9 },
+  { id:'r50', type:'data', no:'', indicator:'២.១', result:'ផែនការ ៥ ឆ្នាំ / ៣ ឆ្នាំ / ប្រចាំឆ្នាំ', activity:'រៀបចំផែនការអភិវឌ្ឍ ច្បាស់លាស់', unit:'ចំនួន', q1:'1', q2:'2', q3:'3', q4:'4', responsible:'អ៊ុន ប៊ុនទុង', state:'', partner:'', community:'', other:'' },
+  { id:'s4g3', type:'indicator', label:'៣ ការវាយតម្លៃការបំពេញការងារបុគ្គលិក', colspan:9 },
+  { id:'r51', type:'data', no:'', indicator:'៣.១', result:'ភាគរយគ្រូបង្រៀន និងបុគ្គលិកអប់រំ បានចុះកិច្ចព្រមព្រៀងលទ្ធផលការងារ', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r52', type:'data', no:'', indicator:'៣.២', result:'ចំនួននាយកសាលានិងនាយករង បានចុះកិច្ចព្រមព្រៀងលទ្ធផលការងារ', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s4g4', type:'indicator', label:'៤ រង្វាយតម្លៃលទ្ធផលសិក្សា', colspan:9 },
+  { id:'r53', type:'data', no:'', indicator:'៤.១', result:'ការរៀបចំតេស្តស្តង់ដា ចុងឆ្នាំ-ប្រចាំខែ-ឆមាស', activity:'ធ្វើតេស្ត ប្រចាំខែ ឆមាស ចុងឆ្នាំ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s4g5', type:'indicator', label:'៥ ការលើកកម្ពស់សុខភាព និងអាហារូបត្ថម្ភ', colspan:9 },
+  { id:'r54', type:'data', no:'', indicator:'៥.១', result:'ការអនុវត្តកម្មវិធីអនាម័យ WASH', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r55', type:'data', no:'', indicator:'៥.២', result:'ភាគរយសិស្សសម្អាតដៃ ១០ ពេល/ថ្ងៃ', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r56', type:'data', no:'', indicator:'៥.៣', result:'ភាគរយថ្នាក់រៀនមានម៉ោង WASH', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r57', type:'data', no:'', indicator:'៥.៤', result:'ភាគរយសិស្សស្គាល់គ្រោះថ្នាក់ (ជ្រូក ថ្ម ភ្ញ)', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r58', type:'data', no:'', indicator:'៥.៥', result:'ភាគរយថ្នាក់រៀនអនុវត្តការអប់រំពន្លត់អគ្គីភ័យ', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r59', type:'data', no:'', indicator:'៥.៦', result:'ភាគរយករណីគ្រោះថ្នាក់ ត្រូវបានចូលទទួលបានជំនួយ', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r60', type:'data', no:'', indicator:'៥.៧', result:'ការអនុវត្តមុខវិជ្ជាអប់រំសុខភាព', activity:'', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r61', type:'data', no:'', indicator:'៥.៨', result:'ការលើកកម្ពស់បរិស្ថានស្អាត បៃតង', activity:'បែងចែកសិស្សជាក្រុម ថែទាំសួន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s4g6', type:'indicator', label:'៦ ការអភិវឌ្ឍហេដ្ឋារចនាសម្ព័ន្ធ', colspan:9 },
+  { id:'r62', type:'data', no:'', indicator:'៦.១', result:'សាលាមានបណ្តាញអគ្គីសនី-អ៊ីនធើណេត', activity:'ភ្ជាប់បណ្តាញ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r63', type:'data', no:'', indicator:'៦.២', result:'ភាគរយបន្ទប់ មានឧបករណ៍ទំនើប (LCD/Smart TV…)', activity:'ពិភាក្សា ទិញ LCD Smart TV', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r64', type:'data', no:'', indicator:'៦.៣', result:'សាលាមានបណ្ណាល័យ', activity:'មានបណ្ណាល័យ ស្អាត ដំណើរការ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r65', type:'data', no:'', indicator:'៦.៤', result:'សាលាមានបន្ទប់កុំព្យូទ័រ', activity:'ទិញសម្ភារៈ-បរិក្ខាព័ត៌មានវិទ្យា', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r66', type:'data', no:'', indicator:'៦.៥', result:'សាលាមានទីលានកីឡា', activity:'រៀបចំទីលាន បង្ហាត់ P.E.', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+
+  { id:'std5', type:'standard', label:'ស្តង់ដាទី៥ ៖ គណនេយ្យភាពរបស់សាលារៀន (៣សូចនាករ ៥សូចនាកររង)', colspan:10 },
+  { id:'s5g1', type:'indicator', label:'១ វេទិកាសាធារណៈ', colspan:9 },
+  { id:'r67', type:'data', no:'', indicator:'១.១', result:'ការជួបប្រជុំមាតាបិតា', activity:'ផ្សព្វផ្សាយ ចូលរួម តាមប្រជុំ-បណ្ដាញ', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s5g2', type:'indicator', label:'២ ការផ្សព្វផ្សាយព័ត៌មានជាសាធារណៈ', colspan:9 },
+  { id:'r68', type:'data', no:'', indicator:'២.១', result:'លទ្ធផលតេស្ត ត្រូវបានអនុម័ត-បិទផ្សាយ', activity:'ប្រជុំ-ពិភាក្សា ជាមួយអាជ្ញាធរ-គ.គ.ស.', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'s5g3', type:'indicator', label:'៣ ការទទួលបានការគាំទ្រពីថ្នាក់ជាតិ', colspan:9 },
+  { id:'r69', type:'data', no:'', indicator:'៣.១', result:'ចំនួនដងនាយក-នាយករង ទទួលការហ្វឹកហាត់', activity:'បញ្ជីរាយនាមទទួលការហ្វឹកហាត់', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r70', type:'data', no:'', indicator:'៣.២', result:'ភាគរយគ្រូ ទទួលការហ្វឹកហ្វឺន អំណាន-គណិតវិទ្យា', activity:'គ្រូទទួលការហ្វឹកហ្វឺន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+  { id:'r71', type:'data', no:'', indicator:'៣.៣', result:'ភាគរយគ្រូបង្រៀន បំពេញទស្សនកិច្ច សិក្សា ទៅសាលាផ្សេងក្នុងមួយឆ្នាំ', activity:'គ្រូទទួលការហ្វឹកហ្វឺន', unit:'', q1:'', q2:'', q3:'', q4:'', responsible:'', state:'', partner:'', community:'', other:'' },
+];
+
+let tableData2 = {};
+let tableData3 = {};
+
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/
+																						</g,'&lt;').replace(/>/g,'&gt;');}
+function getNum(s){const n=parseFloat(String(s).replace(/[^0-9.-]/g,''));return isNaN(n)?0:n;}
+function fmt(n){return n===0?'0':n.toLocaleString('en-US');}
+function roundFmt(n){ const r=Math.round(n*100)/100; return r===0?'0':r.toLocaleString('en-US',{maximumFractionDigits:2}); }
+function fmtMillion(riel){ return roundFmt(riel/1000000); }
+function rowStatusLogic(status){ if(status==='1')return '100%'; if(status==='3')return '0%'; return ''; }
+function noteLogic(status){ if(status==='1')return 'អនុវត្តចប់'; if(status==='3')return 'មិនទាន់ដល់ពេល'; if(status==='2')return 'កំពុងអនុវត្ត'; return ''; }
+
+function renderTable2(data) {
+  const tbody=document.getElementById('planBody');
+  tbody.innerHTML='';
+  PLAN_ROWS.forEach(row=>{
+    const tr=document.createElement('tr');
+    if(row.type==='total'){
+      tr.className='total-row';
+      tr.innerHTML=`
+																						<td colspan="10" style="font-weight:700">${row.label}</td>
+																						<td class="num-readonly" id="cell-total-grand">0</td>
+																						<td class="num-readonly" id="cell-total-state">0</td>
+																						<td class="num-readonly" id="cell-total-partner">0</td>
+																						<td class="num-readonly" id="cell-total-community">0</td>
+																						<td class="num-readonly" id="cell-total-other">0</td>`;
+    } else if(row.type==='standard'){
+      tr.className='standard-row';
+      tr.innerHTML=`
+																						<td colspan="10">${row.label}</td>
+																						<td class="num-readonly" data-std="${row.id}" data-col="grand">0</td>
+																						<td class="num-readonly" data-std="${row.id}" data-col="state">0</td>
+																						<td class="num-readonly" data-std="${row.id}" data-col="partner">0</td>
+																						<td class="num-readonly" data-std="${row.id}" data-col="community">0</td>
+																						<td class="num-readonly" data-std="${row.id}" data-col="other">0</td>`;
+    } else if(row.type==='indicator'){
+      tr.className='indicator-row';
+      tr.innerHTML=`
+																						<td></td>
+																						<td colspan="9">${row.label}</td>
+																						<td class="num-readonly" data-ind="${row.id}" data-col="grand">0</td>
+																						<td class="num-readonly" data-ind="${row.id}" data-col="state">0</td>
+																						<td class="num-readonly" data-ind="${row.id}" data-col="partner">0</td>
+																						<td class="num-readonly" data-ind="${row.id}" data-col="community">0</td>
+																						<td class="num-readonly" data-ind="${row.id}" data-col="other">0</td>`;
+    } else {
+      const d=data[row.id]||{};
+      const v=(col)=>escHtml(d[col]!==undefined?d[col]:(row[col]||''));
+      tr.className='data-row';
+      tr.innerHTML=`
+																						<td style="text-align:center;font-size:11px;color:#888"></td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="indicator">${v('indicator')}</td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="result">${v('result')}</td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="activity">${v('activity')}</td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="unit" style="text-align:center">${v('unit')}</td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="q1" style="text-align:center">${v('q1')}</td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="q2" style="text-align:center">${v('q2')}</td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="q3" style="text-align:center">${v('q3')}</td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="q4" style="text-align:center">${v('q4')}</td>
+																						<td contenteditable="true" data-id="${row.id}" data-col="responsible">${v('responsible')}</td>
+																						<td class="num-readonly" data-rowid="${row.id}" data-col="grand">0</td>
+																						<td class="num" contenteditable="true" data-id="${row.id}" data-col="state">${v('state')}</td>
+																						<td class="num" contenteditable="true" data-id="${row.id}" data-col="partner">${v('partner')}</td>
+																						<td class="num" contenteditable="true" data-id="${row.id}" data-col="community">${v('community')}</td>
+																						<td class="num" contenteditable="true" data-id="${row.id}" data-col="other">${v('other')}</td>`;
+    }
+    tbody.appendChild(tr);
+  });
+  recalcAll2(data);
+}
+
+function recalcAll2(data){
+  const rowTotals={};
+  PLAN_ROWS.forEach(row=>{
+    if(row.type!=='data')return;
+    const d=data[row.id]||{};
+    const s=getNum(d.state||row.state||0),p=getNum(d.partner||row.partner||0),
+          c=getNum(d.community||row.community||0),o=getNum(d.other||row.other||0);
+    const g=s+p+c+o;
+    rowTotals[row.id]={state:s,partner:p,community:c,other:o,grand:g};
+    const el=document.querySelector(`td[data-rowid="${row.id}"][data-col="grand"]`);
+    if(el)el.textContent=fmt(g);
+  });
+  const indTotals={},stdTotals={},indToStd={};
+  let curInd=null,curStd=null;
+  PLAN_ROWS.forEach(row=>{
+    if(row.type==='standard'){curStd=row.id;stdTotals[curStd]={state:0,partner:0,community:0,other:0,grand:0};}
+    else if(row.type==='indicator'){curInd=row.id;indTotals[curInd]={state:0,partner:0,community:0,other:0,grand:0};indToStd[curInd]=curStd;}
+    else if(row.type==='data'&&curInd){
+      const t=rowTotals[row.id]||{};
+      ['state','partner','community','other','grand'].forEach(k=>indTotals[curInd][k]+=(t[k]||0));
+    }
+  });
+  Object.entries(indTotals).forEach(([id,t])=>{
+    const sId=indToStd[id];
+    if(sId&&stdTotals[sId])['state','partner','community','other','grand'].forEach(k=>stdTotals[sId][k]+=t[k]);
+    ['state','partner','community','other','grand'].forEach(col=>{
+      const el=document.querySelector(`td[data-ind="${id}"][data-col="${col}"]`);
+      if(el)el.textContent=fmt(t[col]||0);
+    });
+  });
+  let gS=0,gP=0,gC=0,gO=0,gT=0;
+  Object.entries(stdTotals).forEach(([id,t])=>{
+    ['state','partner','community','other','grand'].forEach(col=>{
+      const el=document.querySelector(`td[data-std="${id}"][data-col="${col}"]`);
+      if(el)el.textContent=fmt(t[col]||0);
+    });
+    gS+=t.state;gP+=t.partner;gC+=t.community;gO+=t.other;gT+=t.grand;
+  });
+  const se=(eid,v)=>{const e=document.getElementById(eid);if(e)e.textContent=fmt(v);};
+  se('cell-total-grand',gT);se('cell-total-state',gS);se('cell-total-partner',gP);se('cell-total-community',gC);se('cell-total-other',gO);
+  se('card-grand-total',gT);
+
+  // Update Panel 2 standard cards from stdTotals
+  const stdKeys=['std1','std2','std3','std4','std5'];
+  stdKeys.forEach((sid,i)=>{
+    const v2=stdTotals[sid]?stdTotals[sid].grand:0;
+    se('card-std'+(i+1), v2);
+  });
+
+  // Keep Panel 3 in sync if it's currently visible
+  if(currentTab===3) renderTable3();
+}
+
+document.addEventListener('input',e=>{
+  const td=e.target.closest('td[contenteditable][data-id]');
+  if(!td)return;
+  const id=td.dataset.id,col=td.dataset.col;
+  if(!tableData2[id])tableData2[id]={};
+  tableData2[id][col]=td.textContent.trim();
+  if(['state','partner','community','other','activity','indicator','result','responsible'].includes(col)) recalcAll2(tableData2);
+});
+
+// ═══════════════════════════════════════════════════
+// PANEL 3 — REPORT / ACHIEVEMENT TABLE
+// ═══════════════════════════════════════════════════
+function renderTable3(){
+  const tbody=document.getElementById('reportBody');
+  if(!tbody)return;
+  tbody.innerHTML='';
+  const rowBudget={};
+  PLAN_ROWS.forEach(row=>{
+    if(row.type!=='data')return;
+    const el=document.querySelector(`td[data-rowid="${row.id}"][data-col="grand"]`);
+    rowBudget[row.id]= el ? getNum(el.textContent) : 0;
+  });
+  const stdTotalRiel={};
+  ['std1','std2','std3','std4','std5'].forEach(sid=>{
+    const el=document.querySelector(`td[data-std="${sid}"][data-col="grand"]`);
+    stdTotalRiel[sid]= el ? getNum(el.textContent) : 0;
+  });
+  const grandEl=document.getElementById('cell-total-grand');
+  const grandRiel= grandEl ? getNum(grandEl.textContent) : 0;
+
+  PLAN_ROWS.forEach(row=>{
+    const tr=document.createElement('tr');
+    const d3=tableData3[row.id]||{};
+    if(row.type==='total'){
+      tr.className='r3-summary';
+      tr.innerHTML=`
+																						<td colspan="9" style="text-align:center;">${escHtml(row.label)}</td>
+																						<td style="text-align:center;color:#2e7d32;">${fmtMillion(grandRiel)}</td>
+																						<td colspan="5"></td>
+																						<td></td>`;
+    } else if(row.type==='standard'){
+      tr.className='r3-section';
+      tr.innerHTML=`
+																						<td colspan="9" style="padding:8px 10px;">${escHtml(row.label)}</td>
+																						<td style="text-align:center;">${fmtMillion(stdTotalRiel[row.id]||0)}</td>
+																						<td colspan="5"></td>
+																						<td></td>`;
+    } else if(row.type==='indicator'){
+      tr.className='r3-group';
+      tr.innerHTML=`
+																						<td></td>
+																						<td colspan="8" style="padding:7px 10px;">${escHtml(row.label)}</td>
+																						<td></td>
+																						<td colspan="5"></td>
+																						<td></td>`;
+    } else {
+      const budgetMillion = (rowBudget[row.id]||0)/1000000;
+      const budgetMil = roundFmt(budgetMillion);
+      const pct = d3.pct || rowStatusLogic(d3.status);
+      const note = d3.note || noteLogic(d3.status);
+      const remaining = Math.max(budgetMillion - getNum(d3.srcState) - getNum(d3.srcPartner) - getNum(d3.srcCommunity) - getNum(d3.srcOther), 0);
+      const editCell=(val,col,extra='')=>`
+																						<td contenteditable="true" class="r3-edit" data-r3row="${row.id}" data-r3col="${col}" style="outline:none;${extra}">${escHtml(val)}</td>`;
+      const checkCell=(checked,col)=>`
+																						<td class="r3-edit logic-cell" data-r3row="${row.id}" data-r3col="${col}" data-r3check="1">${checked?'✓':''}</td>`;
+      tr.className='r3-data';
+      tr.innerHTML=`
+        
+																						<td></td>
+																						<td style="text-align:center;">${escHtml(row.indicator||'')}</td>
+																						<td style="text-align:center;font-weight:600;">${escHtml(row.result||'')}</td>
+																						<td style="font-size:11px;color:#455A64;" contenteditable="true" class="r3-edit" data-r3row="${row.id}" data-r3col="activity">${escHtml(d3.activity || row.activity || '')}</td>
+        ${checkCell(d3.status==='1','s1')}
+        ${checkCell(d3.status==='2','s2')}
+        ${checkCell(d3.status==='3','s3')}
+        ${editCell(pct,'pct','text-align:center;')}
+        ${editCell(d3.result2||'','result2')}
+        
+																						<td style="text-align:center;font-weight:700;color:#6A1B9A;background:#EDE7F6;">${budgetMil}</td>
+        ${editCell(d3.srcState||'','srcState','text-align:center;')}
+        ${editCell(d3.srcPartner||'','srcPartner','text-align:center;')}
+        ${editCell(d3.srcCommunity||'','srcCommunity','text-align:center;')}
+        ${editCell(d3.srcOther||'','srcOther','text-align:center;')}
+        
+																						<td style="text-align:center;font-weight:700;">${roundFmt(remaining)}</td>
+        ${editCell(note,'note')}
+      `;
+    }
+    tbody.appendChild(tr);
+  });
+
+  const se=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=fmtMillion(v);};
+  se('r3-grand-total', grandRiel);
+  se('r3-std1', stdTotalRiel.std1);
+  se('r3-std2', stdTotalRiel.std2);
+  se('r3-std3', stdTotalRiel.std3);
+  se('r3-std4', stdTotalRiel.std4);
+  se('r3-std5', stdTotalRiel.std5);
+}
+
+document.addEventListener('input',e=>{
+  const td=e.target.closest('td.r3-edit[data-r3row]:not([data-r3check])');
+  if(!td)return;
+  const rid=td.dataset.r3row, col=td.dataset.r3col;
+  if(!tableData3[rid])tableData3[rid]={};
+  tableData3[rid][col]=td.textContent.trim();
+  if(col==='srcState' || col==='srcPartner' || col==='srcCommunity' || col==='srcOther' || col==='activity') renderTable3();
+});
+
+document.addEventListener('click',e=>{
+  const td=e.target.closest('td.r3-edit[data-r3check]');
+  if(!td)return;
+  const rid=td.dataset.r3row, col=td.dataset.r3col;
+  if(!tableData3[rid])tableData3[rid]={};
+  if(col==='s1') tableData3[rid].status = tableData3[rid].status === '1' ? '' : '1';
+  if(col==='s2') tableData3[rid].status = tableData3[rid].status === '2' ? '' : '2';
+  if(col==='s3') tableData3[rid].status = tableData3[rid].status === '3' ? '' : '3';
+  tableData3[rid].pct = '';
+  tableData3[rid].note = '';
+  renderTable3();
+});
+
+// ═══════════════════════════════════════════════════
+// FIREBASE SAVE / LOAD
+// ═══════════════════════════════════════════════════
+function setStatus(online,text){
+  const dot=document.getElementById('statusDot');
+  const txt=document.getElementById('statusText');
+  dot.className='status-dot '+(online?'online':typeof online==='string'?online:'offline');
+  txt.textContent=text||'';
+}
+function showLoading(v){
+  const lb=document.getElementById('loadingBar');
+  lb.classList.toggle('active',v);
+}
+
+window.save3Year = async function(){
+  showLoading(true);
+  try{
+    const payload={rows:tableData1.map(r=>r.cells),savedAt:new Date().toISOString()};
+    await set(REF_3YEAR,payload);
+    changedRows1.clear();
+    document.getElementById('lastSaved').textContent='| រក្សាទុក: '+new Date().toLocaleString('km-KH');
+    renderTable1(tableData1);
+    showToast('💾 ផែនការ ៣ ឆ្នាំ — រក្សាទុកជោគជ័យ!','success');
+  }catch(e){showToast('❌ '+e.message,'error');}
+  showLoading(false);
+};
+window.load3Year = async function(){
+  showLoading(true);
+  try{
+    const snap=await get(REF_3YEAR);
+    if(snap.exists()){
+      const d=snap.val();
+      if(d.rows){
+        tableData1=d.rows.map((r,i)=>({id:i,cells:[...r]}));
+        renderTable1(tableData1);
+        document.getElementById('lastSaved').textContent='| ផ្ទុកពី: '+(d.savedAt?new Date(d.savedAt).toLocaleString('km-KH'):'?');
+        showToast('✅ ផ្ទុក ផែនការ ៣ ឆ្នាំ ជោគជ័យ!','success');
+      }
+    } else {showToast('ℹ️ គ្មានទិន្នន័យ Firebase','info');}
+    setStatus('online','Firebase ✓');
+  }catch(e){setStatus('offline','Offline');showToast('⚠️ '+e.message,'error');}
+  showLoading(false);
+};
+
+window.saveActionPlan = async function(){
+  showLoading(true);
+  try{
+    await set(REF_ACTION,{rows:tableData2,savedAt:new Date().toISOString()});
+    document.getElementById('lastSaved').textContent='| រក្សាទុក: '+new Date().toLocaleString('km-KH');
+    showToast('💾 ផែនការប្រតិបត្តិ — រក្សាទុកជោគជ័យ!','success');
+    setStatus('online','Firebase ✓');
+  }catch(e){showToast('❌ '+e.message,'error');}
+  showLoading(false);
+};
+window.loadActionPlan = async function(){
+  showLoading(true);
+  try{
+    const snap=await get(REF_ACTION);
+    if(snap.exists()){
+      const d=snap.val();
+      tableData2=d.rows||{};
+      renderTable2(tableData2);
+      document.getElementById('lastSaved').textContent='| ផ្ទុកពី: '+(d.savedAt?new Date(d.savedAt).toLocaleString('km-KH'):'?');
+      showToast('✅ ផ្ទុក ផែនការប្រតិបត្តិ ជោគជ័យ!','success');
+    } else {showToast('ℹ️ គ្មានទិន្នន័យ Firebase','info');}
+    setStatus('online','Firebase ✓');
+  }catch(e){setStatus('offline','Offline');showToast('⚠️ '+e.message,'error');}
+  showLoading(false);
+};
+
+window.saveReportPlan = async function(){
+  showLoading(true);
+  try{
+    await set(REF_REPORT,{rows:tableData3,savedAt:new Date().toISOString()});
+    document.getElementById('lastSaved').textContent='| រក្សាទុក: '+new Date().toLocaleString('km-KH');
+    showToast('💾 របាយការណ៍សមិទ្ធិកម្ម — រក្សាទុកជោគជ័យ!','success');
+    setStatus('online','Firebase ✓');
+  }catch(e){showToast('❌ '+e.message,'error');}
+  showLoading(false);
+};
+window.loadReportPlan = async function(){
+  showLoading(true);
+  try{
+    const snap=await get(REF_REPORT);
+    if(snap.exists()){
+      const d=snap.val();
+      tableData3=d.rows||{};
+      renderTable3();
+      document.getElementById('lastSaved').textContent='| ផ្ទុកពី: '+(d.savedAt?new Date(d.savedAt).toLocaleString('km-KH'):'?');
+      showToast('✅ ផ្ទុក របាយការណ៍សមិទ្ធិកម្ម ជោគជ័យ!','success');
+    } else {showToast('ℹ️ គ្មានទិន្នន័យ Firebase','info');}
+    setStatus('online','Firebase ✓');
+  }catch(e){setStatus('offline','Offline');showToast('⚠️ '+e.message,'error');}
+  showLoading(false);
+};
+
+// ═══════════════════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════════════════
+let currentTab=1;
+window.switchTab=function(n){
+  currentTab=n;
+  document.getElementById('tab1').classList.toggle('active',n===1);
+  document.getElementById('tab2').classList.toggle('active',n===2);
+  document.getElementById('tab3').classList.toggle('active',n===3);
+  document.getElementById('panel1').classList.toggle('active',n===1);
+  document.getElementById('panel2').classList.toggle('active',n===2);
+  document.getElementById('panel3').classList.toggle('active',n===3);
+  document.getElementById('searchBox').value='';
+  if(n===3) renderTable3();
+  filterTable('');
+};
+
+window.currentSave=()=>currentTab===1?save3Year():(currentTab===2?saveActionPlan():saveReportPlan());
+window.currentLoad=()=>currentTab===1?load3Year():(currentTab===2?loadActionPlan():loadReportPlan());
+window.currentExport=()=>currentTab===1?export3YearJSON():(currentTab===2?exportActionJSON():exportReportJSON());
+window.currentExportCSV=()=>currentTab===1?export3YearCSV():(currentTab===2?exportActionCSV():exportReportCSV());
+window.currentImport=()=>document.getElementById('importFile').click();
+window.currentReset=()=>{
+  if(!confirm('លុបទិន្នន័យទាំងអស់? / Clear all data?'))return;
+  if(currentTab===1){tableData1=DEFAULT_ROWS.map((r,i)=>({id:i,cells:[...r]}));changedRows1.clear();renderTable1(tableData1);}
+  else if(currentTab===2){tableData2={};renderTable2(tableData2);}
+  else{tableData3={};renderTable3();}
+  showToast('🗑️ លុបទិន្នន័យរួចហើយ','info');
+};
+
+// ═══════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════
+function download(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+window.export3YearJSON=()=>{
+  const blob=new Blob([JSON.stringify({rows:tableData1.map(r=>r.cells),exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+  download(blob,'plan3year-'+new Date().toISOString().slice(0,10)+'.json');
+  showToast('📤 Export ផែនការ ៣ ឆ្នាំ JSON','success');
+};
+window.export3YearCSV=()=>{
+  const cols=['ល.រ','ស្តង់ដា','ស្រី/ប្រុស','ថវិកា','N-1','N','គោលដៅ','មូលហេតុ','N+2','N+3'];
+  const lines=[cols.map(c=>`"${c}"`).join(',')];
+  tableData1.forEach(r=>lines.push(r.cells.map(c=>`"${(c||'').replace(/"/g,'""')}"`).join(',')));
+  download(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8'}),'plan3year.csv');
+  showToast('📤 Export CSV','success');
+};
+window.exportActionJSON=()=>{
+  const blob=new Blob([JSON.stringify({rows:tableData2,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+  download(blob,'actionplan-'+new Date().toISOString().slice(0,10)+'.json');
+  showToast('📤 Export ផែនការប្រតិបត្តិ JSON','success');
+};
+window.exportActionCSV=()=>{
+  const cols=['id','indicator','result','activity','unit','Q1','Q2','Q3','Q4','responsible','state','partner','community','other'];
+  const lines=[cols.map(c=>`"${c}"`).join(',')];
+  PLAN_ROWS.filter(r=>r.type==='data').forEach(r=>{
+    const d=tableData2[r.id]||{};
+    lines.push(cols.map(c=>`"${(d[c]||r[c]||'').toString().replace(/"/g,'""')}"`).join(','));
+  });
+  download(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8'}),'actionplan.csv');
+  showToast('📤 Export CSV','success');
+};
+window.exportReportJSON=()=>{
+  const blob=new Blob([JSON.stringify({rows:tableData3,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});
+  download(blob,'reportplan-'+new Date().toISOString().slice(0,10)+'.json');
+  showToast('📤 Export របាយការណ៍សមិទ្ធិកម្ម JSON','success');
+};
+window.exportReportCSV=()=>{
+  const cols=['id','indicator','result','activity','status','pct','result2','srcState','srcPartner','srcCommunity','srcOther','note'];
+  const lines=[cols.map(c=>`"${c}"`).join(',')];
+  PLAN_ROWS.filter(r=>r.type==='data').forEach(r=>{
+    const d=tableData3[r.id]||{};
+    lines.push(cols.map(c=>`"${(d[c]||r[c]||'').toString().replace(/"/g,'""')}"`).join(','));
+  });
+  download(new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8'}),'reportplan.csv');
+  showToast('📤 Export CSV','success');
+};
+window.handleImportFile=function(e){
+  const file=e.target.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const obj=JSON.parse(ev.target.result);
+      if(currentTab===1){
+        if(obj.rows&&Array.isArray(obj.rows)){
+          tableData1=obj.rows.map((r,i)=>({id:i,cells:[...r]}));
+          changedRows1=new Set([...Array(tableData1.length).keys()]);
+          renderTable1(tableData1);
+          showToast('📥 Import ផែនការ ៣ ឆ្នាំ ជោគជ័យ!','success');
+        } else showToast('❌ Format មិនត្រឹមត្រូវ','error');
+      } else if(currentTab===2){
+        if(obj.rows&&typeof obj.rows==='object'&&!Array.isArray(obj.rows)){
+          tableData2=obj.rows;renderTable2(tableData2);
+          showToast('📥 Import ផែនការប្រតិបត្តិ ជោគជ័យ!','success');
+        } else showToast('❌ Format មិនត្រឹមត្រូវ','error');
+      } else {
+        if(obj.rows&&typeof obj.rows==='object'&&!Array.isArray(obj.rows)){
+          tableData3=obj.rows;renderTable3();
+          showToast('📥 Import របាយការណ៍សមិទ្ធិកម្ម ជោគជ័យ!','success');
+        } else showToast('❌ Format មិនត្រឹមត្រូវ','error');
+      }
+    }catch(err){showToast('❌ JSON Error: '+err.message,'error');}
+  };
+  reader.readAsText(file);e.target.value='';
+};
+
+// ═══════════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════════
+window.filterTable=function(q){
+  const id=currentTab===1?'tableBody':(currentTab===2?'planBody':'reportBody');
+  const rows=document.querySelectorAll(`#${id} tr`);
+  const lq=q.toLowerCase();
+  rows.forEach(tr=>{tr.style.display=(!q||tr.textContent.toLowerCase().includes(lq))?'':'none';});
+};
+
+// ═══════════════════════════════════════════════════
+// CALCULATOR
+// ═══════════════════════════════════════════════════
+let cCur='0',cExpr='',cOp='',cPrev='',cFresh=false;
+window.toggleCalc=()=>document.getElementById('calcOverlay').classList.toggle('active');
+window.closeCalcIfOutside=(e)=>{if(e.target===document.getElementById('calcOverlay'))toggleCalc();};
+window.calcInput=v=>{
+  if(cFresh){cCur=v;cFresh=false;}
+  else cCur=(cCur==='0'&&v!=='.')?v:cCur+v;
+  updateCalcDisp();
+};
+window.calcAction=op=>{
+  const num=parseFloat(cCur);
+  if(op==='C'){cCur='0';cExpr='';cOp='';cPrev='';cFresh=false;}
+  else if(op==='±'){cCur=String(-num);}
+  else if(op==='%'){cCur=String(num/100);}
+  else if(op==='='){
+    if(cOp&&cPrev!==''){
+      const a=parseFloat(cPrev),b=num;
+      let r;
+      if(cOp==='+')r=a+b;else if(cOp==='-')r=a-b;else if(cOp==='×')r=a*b;else r=b!==0?a/b:'Error';
+      cExpr=`${cPrev} ${cOp} ${cCur} =`;
+      cCur=isNaN(r)?'Error':String(Math.round(r*1e10)/1e10);
+      cOp='';cPrev='';cFresh=true;
+    }
+  } else {
+    if(cPrev!==''&&cOp&&!cFresh){
+      const a=parseFloat(cPrev),b=num;let r;
+      if(cOp==='+')r=a+b;else if(cOp==='-')r=a-b;else if(cOp==='×')r=a*b;else r=b!==0?a/b:'Error';
+      cCur=String(Math.round(r*1e10)/1e10);
+    }
+    cPrev=cCur;cOp=op;cExpr=`${cCur} ${op}`;cFresh=true;
+  }
+  updateCalcDisp();
+};
+function updateCalcDisp(){
+  const n=parseFloat(cCur);
+  document.getElementById('calcDisplay').textContent=isNaN(n)?cCur:n.toLocaleString('en',{maximumFractionDigits:10});
+  document.getElementById('calcExpr').textContent=cExpr;
+}
+
+// ═══════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════
+function showToast(msg,type='info'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className=`toast ${type} show`;
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+setStatus('syncing','ភ្ជាប់ Firebase...');
+renderTable1(tableData1);
+renderTable2(tableData2);
+
+(async()=>{
+  try{
+    showLoading(true);
+    const [s1,s2,s3]=await Promise.all([get(REF_3YEAR),get(REF_ACTION),get(REF_REPORT)]);
+    if(s1.exists()){
+      const d=s1.val();
+      if(d.rows)tableData1=d.rows.map((r,i)=>({id:i,cells:[...r]}));
+      renderTable1(tableData1);
+    }
+    if(s2.exists()){
+      const d=s2.val();
+      tableData2=d.rows||{};
+      renderTable2(tableData2);
+    }
+    if(s3.exists()){
+      const d=s3.val();
+      tableData3=d.rows||{};
+    }
+    setStatus('online','Firebase ✓');
+    showToast('✅ ផ្ទុកទិន្នន័យពី Firebase ជោគជ័យ!','success');
+  }catch(err){
+    setStatus('offline','Offline — ប្រើទិន្នន័យស្ថានីយ');
+    showToast('⚠️ Firebase offline: '+err.message,'error');
+  }
+  showLoading(false);
+})();
+
+onValue(REF_3YEAR,(snap)=>{
+  if(document.activeElement&&document.activeElement.getAttribute('contenteditable'))return;
+  if(snap.exists()&&currentTab===1){
+    const d=snap.val();if(d.rows){tableData1=d.rows.map((r,i)=>({id:i,cells:[...r]}));renderTable1(tableData1);}
+  }
+});
+onValue(REF_ACTION,(snap)=>{
+  if(document.activeElement&&document.activeElement.getAttribute('contenteditable'))return;
+  if(snap.exists()&&currentTab===2){
+    const d=snap.val();tableData2=d.rows||{};renderTable2(tableData2);
+  }
+});
+onValue(REF_REPORT,(snap)=>{
+  if(document.activeElement&&document.activeElement.getAttribute('contenteditable'))return;
+  if(snap.exists()&&currentTab===3){
+    const d=snap.val();tableData3=d.rows||{};renderTable3();
+  }
+});
+
+																					</script>
+																				</body>
+																			</html>
